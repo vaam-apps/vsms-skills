@@ -4,6 +4,31 @@ Per release: the vsms range covered, which skills changed, and — most
 importantly — **any claim that stopped being true**, which is the entry someone
 upgrading actually needs.
 
+## Unreleased — coverage against vsms `aecdc9f` (2026-12-03)
+
+Brings `coverage.json` back to parity with vsms `main`: the docs revamp of
+2026-12-03 (pages moved out, pages split) and the drift since the baseline
+`0dbde02a`. The baseline and the skills' stamps are unchanged: only the sections
+added here were checked against `aecdc9f`, and each carries that ref and date.
+
+**Claims that stopped being true:**
+
+- `vsms-console`: the console has no login since vsms#445 (2026-10-27). `/login`,
+  the session, "Sign in with Keycloak" and the credential the console's server
+  forwarded are gone; a paired, non-extractable browser key signs every request.
+- `vsms-auth`: VS-4 (vsms#446, 2026-10-27) deleted the embedded OpenID Provider,
+  `/login`, the Keycloak broker and the password store. VSA-3a to VSA-4c restored
+  them only behind `auth.methods`, `op:` and `human_login:`. Every request is now
+  a `COSE_Sign1` envelope from a registered key.
+- `vsms-ops`: the `SMS_SSO_*` and `AWS_SMS_*` variables are retired and refused;
+  deployment behaviour is YAML (`sms-config`, VSC-1).
+- `vsms-webhooks`: the `v1` HMAC scheme is one of two delivery modes; `sealed`
+  (VS-8) is the recommended one.
+
+Dropped claims: `turbo.json` (now `turbo.jsonc`), the four console auth files,
+`app/login`, the deleted `rbac_layer2` live suite, and four design pages vsms
+moved out of the repository. New pages are claimed by the skill that owns them.
+
 ## v2026-09-16-0dbde02a — initial release
 
 Verified against vsms
