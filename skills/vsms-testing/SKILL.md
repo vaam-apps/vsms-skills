@@ -48,7 +48,10 @@ once-migrated template. Suites are `#[ignore]`d; `just test-live` runs them.
 `static` on any exit path — 56 orphaned instances filled a 32 GB laptop);
 **never `docker prune`, in any form**, and scope cleanup by Compose project;
 **one database per binary**; **fingerprint migration _content_**; and **any new
-live suite must take the per-binary mutex**.
+live suite must take the per-binary mutex**. The harness's crate doc is two files
+since 2026-12-03, split word for word: `sms-test-support/src/lib.md` and
+`lib_database.md` (one database per test binary, R1, the `rustls` provider gap,
+sealed requests and the YAML a spawned binary reads).
 
 ## The chaos suite
 

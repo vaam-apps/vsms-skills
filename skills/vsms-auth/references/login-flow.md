@@ -1,5 +1,14 @@
 # The human login flow, end to end
 
+> **Corrected 2026-12-03, checked against vsms `aecdc9f`.** The console side of
+> this flow is gone: vsms#445 (2026-10-27) deleted `middleware.ts`,
+> `lib/{oidc,session,sso,sso-discovery}.ts`, `app/api/auth/*` and `app/login/*`,
+> and the console now signs every request with a paired browser key
+> (`vsms-console`). The gateway side (`POST /login`, the `authorization_code`
+> grant) exists again only behind `human_login:` (VSA-4a); see the first section
+> of `SKILL.md`. The steps below are history, kept so a reader of an old tree is
+> not misled.
+
 1. **`GET /login`** — middleware mints and encrypts a PKCE/state/nonce
    transaction into a short-lived cookie. It **must** happen in middleware:
    Next.js allows `cookies().set()` only in a Server Action, Route Handler or

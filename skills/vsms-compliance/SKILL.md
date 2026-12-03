@@ -89,6 +89,12 @@ Still a fixed UTC+1 offset — see `vsms-multi-country`.
   about a message reported on three months earlier, carrying the placeholder
   MSISDN.
 
+`docs/legal/retention-briefing.md`'s sections 5 and 6 (what waits on counsel's
+answer, and the adjacent question to ask the same counsel) are their own page since
+2026-12-03, word for word: `docs/legal/retention-briefing-pending.md`. The GDPR
+readiness RFC and ADR left vsms the same day; their last public text is at
+[vsms `c330b2f`](https://github.com/vaam-apps/vsms/tree/c330b2f/docs/design).
+
 ## Audit anchoring, and its honest limit
 
 A plain, unkeyed SHA-256 **chain**: each daily anchor folds its period's audit

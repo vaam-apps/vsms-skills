@@ -11,13 +11,63 @@ description: "The vsms admin console — Next.js 15 with tRPC on @vaam-apps/ui's
 > repository over this page. See
 > [VERSIONING.md](https://github.com/vaam-apps/vsms-skills/blob/main/VERSIONING.md).
 
+## Since 2026-10-27: the console signs in the browser (VS-5b)
+
+> **Corrected 2026-12-03, checked against vsms `aecdc9f`.** The console has
+> **no login**. vsms#445 deleted its OpenID, session and single-sign-on plumbing
+> with no compatibility mode: `middleware.ts`, `lib/{oidc,session,sso,sso-discovery}.ts`,
+> `app/api/auth/*`, `app/login/*` and `app/api/trpc`. Every passage below about
+> `/login`, a session token, "Sign in with Keycloak" or the credential the
+> console forwards is history. The design is `docs/design/console-pairing.md`
+> and `docs/design/console-pairing-key-life.md`.
+
+- **A browser key signs every request.** `lib/device-key.ts` makes a
+  non-extractable P-256 key with WebCrypto and stores the `CryptoKey` in
+  IndexedDB; no key material is ever a string, a cookie or a `localStorage`
+  value. Only the browser can tell "was paired" from "never paired", because the
+  gateway answers both with the same unsigned `401`.
+- **Pairing.** `lib/pairing.ts` draws vaam's admin-pairing QR
+  (`{"v":1,"k","t","l","s"}`); `s` signs `"vsms.console-pair.v1\n" + k + "\n" + t`,
+  exactly what `registerConsoleKey` verifies. **The label `l` is not signed.**
+  The page polls a sealed read every 2 s; a `401` is "not paired yet", the
+  gateway's `200` is the only thing that ends the wait. Before vaam relays the
+  phone's approval (VA-4) the break-glass is
+  `sms-gateway pair-console-key --user EMAIL --public-key k`, which attaches to
+  an existing user and changes no role. A paired person is `admin`, never
+  `owner` (R2), and a console key lasts 30 days (R3).
+- **The data layer moved into the page.** `@vsms/gateway` and the tRPC router
+  now run in the browser, served by tRPC's fetch adapter on an in-process
+  `fetch`. The console's server holds **no credential for a person and no
+  session**: `app/api/gateway/[...path]` passes sealed bytes through (a pure,
+  tested pipe: four methods, a header allow-list with no credential, no unsealed
+  route, 1 MiB in, 8 MiB out, no redirect followed, no `Set-Cookie` back), and
+  `app/api/compose/[operation]` spends one service key, the composer's.
+- **An answer is believed only if it opens** under one of the two pinned server
+  keys (`SMS_ENVELOPE_SERVER_KEY_CURRENT`/`_NEXT`) and against this very request;
+  plain JSON becomes a `503` of the console's own. The unsigned `401` is never
+  retried.
+- **The composer** cannot use a person's key (`sendMessage`/`previewMessage`
+  take an app caller), so it sends through an Ed25519 service key registered as
+  an `AppClient` key (`SMS_COMPOSER_KEY_FILE`). It spends that key only on a
+  sealed `authorizeComposition` answer that names a person: the browser seals the
+  operation and the SHA-256 of the exact input it will post (`sms-api`
+  `composition.md`).
+- **No dropdown menus and no dialogs** in anything new here; confirmations are
+  inline, choices are buttons (`app/pairing-ui-no-dropdowns.test.ts`).
+
+The redesign plan's later sections are separate pages since 2026-12-03, word for
+word: `console-redesign-decisions.md` (the decision ledger),
+`console-redesign-components-and-layout.md` and
+`console-redesign-build-order-and-risks.md`, beside `console-redesign.md`.
+
 `frontends/apps/admin` (Next.js 15) plus `@vsms/gateway` (the upstream seam),
 `@vsms/api` (tRPC routers), `@vsms/env` (validated config), `@vsms/hooks`, and
 the generated-but-unused `@vsms/sms-client`.
 
 Screens: dashboard, messages (list, detail), composer, jobs, workers,
 providers, routes, simulator, sender IDs, webhooks, opt-outs, apps, users, roles,
-audit log, settings, login.
+audit log, settings, ~~login~~ pair (**corrected 2026-12-03**: `/login` was deleted
+by vsms#445; `app/pair` is the way in).
 
 **Routes, as of 2026-10-21 (vaam-apps/vsms#436):** the overview dashboard is the
 landing page at `/` (`frontends/apps/admin/app/page.tsx`), the composer lives at
@@ -93,12 +143,15 @@ What that means when you write a link:
   client-side. For an action that is navigation, use `LinkButton`
   (`frontends/apps/admin/components/link-button.tsx`), not a `<button>` calling
   `router.push`, which loses middle-click and the URL on hover.
-- **Anything that must be a real request lives under `/api/`.** Sign-out is a
+- **Anything that must be a real request lives under `/api/`** (still true; the
+  sign-out and SSO examples that follow were deleted by vsms#445).
+  ~~Sign-out is a
   `<form action="/api/auth/logout" method="post">`
   (`app/components/account-slot.tsx`), and the login page's "Sign in with
   Keycloak" anchor points at `/api/auth/sso` (`app/login/page.tsx`): the
   handler runs on `/login` too, so the `/api/` exclusion is the only thing
-  keeping that redirect a full navigation. A new route handler a link must reach (an auth
+  keeping that redirect a full navigation.~~
+  A new route handler a link must reach (an auth
   step, a file) outside `/api/` would be swallowed into a client-side push.
 - **A component that handles a link click itself calls `preventDefault()`** to
   opt that link out. The listener is registered in the **bubble** phase, so
@@ -180,7 +233,10 @@ says the description is clamped to two lines; the markup has no clamp, and
 `AGENTS.md` says it never clamps (a clamp hid the end of the Workers sentence
 at 375 px).
 
-## "Sign in with Keycloak": nothing new, from the console's side (since 2026-10-19)
+## ~~"Sign in with Keycloak": nothing new, from the console's side (since 2026-10-19)~~
+
+> **Corrected 2026-12-03:** deleted by vsms#445 (2026-10-27), with the four
+> files below. History only; see the first section.
 
 **The console never talks to Keycloak and never sees an upstream token.** The
 gateway is still the console's OP; the button is another way to reach the
@@ -215,7 +271,10 @@ factors or accounts): the reason is in the gateway's log only. The route
 handlers themselves are not unit-tested (they need `next/headers` and
 `@vsms/env`); the pure logic in `lib/sso.test.ts` is.
 
-## The credential the console forwards
+## ~~The credential the console forwards~~
+
+> **Corrected 2026-12-03:** the console's server forwards no credential since
+> vsms#445; the browser seals each request (first section). History only.
 
 Every upstream call authenticates **as the signed-in human**, not as the
 console's machine credential. The session token is forwarded by middleware as a
