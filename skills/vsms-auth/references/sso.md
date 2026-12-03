@@ -1,5 +1,14 @@
 # Federated sign-in (Keycloak SSO), end to end
 
+> **Corrected 2026-12-03, checked against vsms `aecdc9f`.** The console side of
+> this flow is gone: vsms#445 (2026-10-27) deleted `middleware.ts`,
+> `lib/{oidc,session,sso,sso-discovery}.ts`, `app/api/auth/*` and `app/login/*`,
+> and the console now signs every request with a paired browser key
+> (`vsms-console`). The gateway's broker exists again only behind
+> `human_login.sso` (VSA-4c), configured in YAML: the `SMS_SSO_*` variables are
+> retired and refused (`sms-config` `retired.md`). The console rows and steps
+> below are history, kept so a reader of an old tree is not misled.
+
 True of vsms `7dfad661` (vaam-apps/vsms#429, merged 2026-10-20; decisions by
 the owner on 2026-10-19; stamped on `SKILL.md`), and of every release that
 includes it. Operator-side setup is

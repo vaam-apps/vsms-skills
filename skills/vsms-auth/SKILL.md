@@ -1,6 +1,6 @@
 ---
 name: vsms-auth
-description: "Identity in vsms — machine callers over private_key_jwt against an embedded OIDC provider with no shared secret anywhere, human login by authorization_code plus PKCE with Argon2id passwords or, since 2026-10-19, brokered Keycloak single sign-on, the two RBAC layers and their two vocabularies, and the synthetic system principal that must never be reachable from HTTP. Load when touching sms-auth (including sms_auth::sso and sms-fake-oidc), GatewayAuth, /login/sso, an @@allow clause's role logic, provisioning, or anything that decides who may do what."
+description: "Identity in vsms — since 2026-10-27 a COSE_Sign1 envelope from a registered key (ClientKey for an app, ConsoleKey for a paired person) and auth.methods deciding what a deployment serves; before that, and now only behind configuration, machine callers over private_key_jwt against an embedded OIDC provider with no shared secret anywhere, human login by authorization_code plus PKCE with Argon2id passwords or, since 2026-10-19, brokered Keycloak single sign-on, the two RBAC layers and their two vocabularies, and the synthetic system principal that must never be reachable from HTTP. Load when touching the envelope or signers, auth.methods, sms-auth (including sms_auth::sso and sms-fake-oidc), GatewayAuth, /login/sso, an @@allow clause's role logic, provisioning, or anything that decides who may do what."
 ---
 
 # vsms-auth
@@ -10,6 +10,55 @@ description: "Identity in vsms — machine callers over private_key_jwt against 
 > absent from the tree you are editing. On an older or newer vsms, trust the
 > repository over this page. See
 > [VERSIONING.md](https://github.com/vaam-apps/vsms-skills/blob/main/VERSIONING.md).
+
+## Since 2026-10-27: a signed request first, tokens only by configuration
+
+> **Corrected 2026-12-03, checked against vsms `aecdc9f`.** Most of this page
+> describes vsms before VS-3 to VS-5 and VSA-1 to VSA-4c. VS-4 (vsms#446,
+> 2026-10-27) deleted the embedded OpenID Provider, `/login`, the Keycloak broker
+> and the password store; VSA-3a to VSA-4c brought them back **behind deployment
+> configuration**. Read this section first. The sections below still hold for a
+> deployment that serves `machine_tokens` or `human_login`.
+
+- **Every request is a `COSE_Sign1` envelope from a registered key** (VS-3). The
+  envelope layer (`sms-api` `envelope.md`) proves who holds the key and
+  authenticates no one; `signers.md` turns a verified key into what it may do. A
+  `ClientKey` row is an app principal (`client_keys.md`:
+  `registerAppClientKey`/`revokeAppClientKey` are its only writers); a
+  `ConsoleKey` row is a user principal (`console_keys.md`, VS-5a:
+  `registerConsoleKey`, `revokeConsoleKey` and `sms-gateway pair-console-key`).
+- **Who may hand out `console:pair` is guarded three independent ways**
+  (`pair_scope.md`): no HTTP caller may grant the scope (owner included; only
+  `sms-gateway register-client --scope console:pair` does), a key for a client
+  holding it is refused, and so is pairing a key to an owner. A client with that
+  scope and a key could otherwise sign as any person vaam names.
+- **`auth.methods` decides what a deployment serves** (VSA-1, owner ruling R5;
+  `sms-config` `auth.md`): `keypair`, `hmac_webhooks`, `machine_tokens`,
+  `human_login`. Absent means all four; vaam writes `[keypair]`.
+  `GET /.well-known/vsms-auth` lists what is served (`sms-gateway`
+  `auth_discovery.md`). Without `keypair` a `COSE_Sign1` body gets a `415` and
+  both ways of registering a key say they would never be honoured
+  (`keypair_gate.md`); without `hmac_webhooks` nothing may create an `hmac`
+  endpoint, move one to `hmac` or mint a secret (`hmac_gate.md`).
+- **Tokens come back only when configured.** `op:` makes `machine_tokens` run
+  (VSA-3a, `sms-config` `op.md`). `provision-client` and `rotate-signing-key`
+  refuse with `auth_method_disabled` when it is not served (`sms-auth`
+  `gate.md`); `provision.md` makes the `AppClient`, an `OauthClient` for
+  `private_key_jwt` and `client_credentials` only, and an RSA keypair whose
+  private half is returned once. The grant gate in front of `/token` serves a
+  `grant_type` only when the method that owns it is served (`grant_gate.md`).
+  The API accepts `Authorization: Bearer` beside the envelope (VSA-3b, VSA-4b;
+  `bearer.md`), verified by `OpBearerVerifier` (`op_bearer.md`); a person's
+  token never acts as an `owner` or an `admin`.
+- **`human_login:`** (VSA-4a, `human_login.md`) brings back `POST /login`, the
+  Argon2id password store and the `authorization_code` flow, with `sso:` nested
+  under it for Keycloak (VSA-4c); it is served only when `op:` is present too.
+  Both ways in end in the same `handle_authorize` (`console_authorize.md`). The
+  console's `OauthClient` row is checked at boot and fixed by
+  `sms-gateway seed-console-client` (`sms-auth` `console_client.md`). The console
+  in `frontends/apps/admin` has **no sign-in route** at `aecdc9f` (its `app/api/`
+  holds `compose`, `gateway` and `health`): it pairs a browser key instead
+  (`vsms-console`).
 
 ## Machine callers: `private_key_jwt`, no shared secret anywhere
 
@@ -80,8 +129,9 @@ mean re-implementing PKCE and redirect-URI validation alongside. A 60-second-TTL
 cached `User`/`Role` lookup instead. That is **more** responsive than baking
 them in, not a consolation: a deactivation takes effect within one TTL.
 
-`references/login-flow.md` has the full browser flow and what is **not** wired
-up.
+~~`references/login-flow.md` has the full browser flow and what is **not** wired
+up.~~ **Corrected 2026-12-03:** that page describes the console side deleted by
+vsms#445 (2026-10-27); see its own note.
 
 ## Federated sign-in (Keycloak SSO): a broker, since 2026-10-19
 

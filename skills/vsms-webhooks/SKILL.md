@@ -100,3 +100,32 @@ Rotation moves `secret → prevSecret` and mints a new one, inside a
 `serializable` transaction **and** with `if_match`. **The overlap window never
 ends on its own**: the `cleanup_secrets` job that would clear `prevSecret` is
 unbuilt.
+
+## Two delivery modes since VS-8 (checked against vsms `aecdc9f`, 2026-12-03)
+
+The `v1` HMAC scheme above is now one of an endpoint's two `deliveryMode`s
+(`sms-webhook` `lib.md`, `hmac_v1.md`). **`sealed` (VS-8) is the recommended one**:
+the delivery is a `COSE_Sign1` request under vsms's envelope signing key, bound to
+the endpoint's `audience`; the receiver verifies it with vsms's public keys
+(`sms-gateway server-keys`), so there is no per-endpoint secret, no rotation
+and no `prevSecret`. `hmac` stays, unchanged, for receivers that already verify
+`X-Sms-Signature`, and sends nothing when `auth.methods` leaves `hmac_webhooks`
+out (VSA-1).
+
+What `hooks` does differently per mode (`sms-worker` `hooks_sending.md`):
+
+- **Every attempt is sealed afresh**, so a retry after the receiver's 300 s skew
+  still opens and a receiver never sees a re-sent nonce. A delivery that cannot be
+  sealed never reaches the network and is an ordinary retryable outcome.
+- **A worker without `--envelope-signing-key-file` claims no `sealed` attempt**;
+  `hmac` endpoints are unaffected.
+- **A `sealed` delivery follows no redirect** (a `307` would re-send bytes sealed
+  for one audience to another host). The `hmac` client keeps reqwest's default of
+  up to ten hops, so whoever controls an `hmac` receiver's redirects controls
+  where its deliveries go.
+- **The two backlog watches count at most 10 001 rows**: the `warn` is exact up to
+  10 000 and says `more than 10000` past it. A whole-table `COUNT(*)` read some
+  660 MB per worker every five minutes at about a million held rows.
+- **The two operator warnings are rate-limited** by one keyed "at most once per
+  interval" helper (`throttle.md`): an `hmac` endpoint signing with an empty key
+  logs once per endpoint, a keyless worker's sealed backlog once per five minutes.

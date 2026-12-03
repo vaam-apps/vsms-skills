@@ -42,13 +42,13 @@
         ".npmrc",
         "package.json",
         "pnpm-workspace.yaml",
-        "turbo.json",
         "ci",
         "ci/runner",
         "compose.test.yaml",
         ".github/workflows/ci.yml",
         ".github/workflows/release.yml",
-        ".xtask/src/secret_env_args.rs"
+        ".xtask/src/secret_env_args.rs",
+        "turbo.jsonc"
       ]
     },
     "vsms-troubleshooting": {
@@ -89,7 +89,8 @@
         "backends/crates/sms-api/src/procedures.rs",
         "backends/crates/sms-api/src/dlr.rs",
         "backends/crates/sms-api/src/cache.rs",
-        "backends/apps/sms-gateway/src/dlr.rs"
+        "backends/apps/sms-gateway/src/dlr.rs",
+        "backends/crates/sms-api/src/delivery_status.md"
       ]
     },
     "vsms-providers": {
@@ -153,7 +154,9 @@
         "backends/crates/sms-worker/src/jobs.rs",
         "backends/crates/sms-worker/src/scheduler.rs",
         "backends/crates/sms-api/src/worker_roles.rs",
-        "backends/crates/sms-api/src/worker_locks.rs"
+        "backends/crates/sms-api/src/worker_locks.rs",
+        "backends/crates/sms-worker/src/jobs/sweep_envelope_nonces.md",
+        "backends/crates/sms-worker/src/claim_backlog.md"
       ]
     },
     "vsms-webhooks": {
@@ -163,7 +166,10 @@
         "backends/crates/sms-worker/src/hooks.rs",
         "backends/crates/sms-worker/src/drain.rs",
         "backends/crates/sms-worker/src/jobs/reap_outbox.rs",
-        "examples/node/webhook-receiver"
+        "examples/node/webhook-receiver",
+        "backends/crates/sms-webhook/src/hmac_v1.md",
+        "backends/crates/sms-worker/src/hooks_sending.md",
+        "backends/crates/sms-worker/src/throttle.md"
       ]
     },
     "vsms-api": {
@@ -188,8 +194,6 @@
         "backends/crates/sms-api/src/auth.rs",
         "backends/apps/sms-gateway/src/op.rs",
         "backends/apps/sms-gateway/src/login.rs",
-        "backends/crates/sms-auth/tests/rbac_layer2_live_postgres.rs",
-        "frontends/apps/admin/lib/oidc.ts",
         "backends/crates/sms-auth/src/sso",
         "backends/crates/sms-auth/src/sso.md",
         "backends/apps/sms-gateway/src/sso.rs",
@@ -197,11 +201,27 @@
         "backends/crates/sms-fake-oidc",
         "backends/crates/sms-fake-oidc/src/lib.md",
         "docs/runbooks/sso.adoc",
-        "frontends/apps/admin/lib/sso.ts",
-        "frontends/apps/admin/lib/sso-discovery.ts",
         "backends/crates/sms-api/src/owner_grant.rs",
         "backends/crates/sms-api/src/owner_grant.md",
-        "backends/crates/sms-api/tests/role_escalation_live_postgres.rs"
+        "backends/crates/sms-api/tests/role_escalation_live_postgres.rs",
+        "backends/apps/sms-gateway/src/auth_discovery.md",
+        "backends/apps/sms-gateway/src/console_authorize.md",
+        "backends/apps/sms-gateway/src/grant_gate.md",
+        "backends/apps/sms-gateway/src/op_bearer.md",
+        "backends/crates/sms-api/src/envelope.md",
+        "backends/crates/sms-api/src/signers.md",
+        "backends/crates/sms-api/src/client_keys.md",
+        "backends/crates/sms-api/src/console_keys.md",
+        "backends/crates/sms-api/src/pair_scope.md",
+        "backends/crates/sms-api/src/keypair_gate.md",
+        "backends/crates/sms-api/src/hmac_gate.md",
+        "backends/crates/sms-api/src/bearer.md",
+        "backends/crates/sms-auth/src/gate.md",
+        "backends/crates/sms-auth/src/provision.md",
+        "backends/crates/sms-auth/src/console_client.md",
+        "backends/crates/sms-config/src/auth.md",
+        "backends/crates/sms-config/src/op.md",
+        "backends/crates/sms-config/src/human_login.md"
       ]
     },
     "vsms-console": {
@@ -216,17 +236,23 @@
         "skills-lock.json",
         ".agents/skills/vaam-ui",
         "docs/design/console-redesign.md",
-        "docs/design/better-auth-evaluation.md",
-        "docs/design/frontend-package-audit.md",
-        "frontends/apps/admin/app/api/auth/sso/route.ts",
-        "frontends/apps/admin/app/api/auth/callback/route.ts",
-        "frontends/apps/admin/app/login",
         "frontends/apps/admin/app/client-links.ts",
         "frontends/apps/admin/app/use-client-links.ts",
         "frontends/apps/admin/app/console-shell.tsx",
         "frontends/apps/admin/components",
         "frontends/packages/env/src/tuning.ts",
-        "frontends/packages/hooks/src/retry.ts"
+        "frontends/packages/hooks/src/retry.ts",
+        "docs/design/console-pairing.md",
+        "docs/design/console-pairing-key-life.md",
+        "docs/design/console-redesign-decisions.md",
+        "docs/design/console-redesign-components-and-layout.md",
+        "docs/design/console-redesign-build-order-and-risks.md",
+        "frontends/apps/admin/app/pair",
+        "frontends/apps/admin/lib/pairing.ts",
+        "frontends/apps/admin/lib/device-key.ts",
+        "frontends/apps/admin/app/api/gateway",
+        "frontends/apps/admin/app/api/compose",
+        "backends/crates/sms-api/src/composition.md"
       ]
     },
     "vsms-compliance": {
@@ -237,8 +263,7 @@
         "backends/crates/sms-worker/src/jobs/purge_retention.rs",
         "backends/crates/sms-worker/src/jobs/anchor_audit.rs",
         "docs/legal/retention-briefing.md",
-        "docs/design/gdpr-engineering-readiness-adr.md",
-        "docs/design/gdpr-engineering-readiness-rfc.md"
+        "docs/legal/retention-briefing-pending.md"
       ]
     },
     "vsms-ops": {
@@ -259,7 +284,13 @@
         "backends/apps/vsms-demo-seed",
         "deploy/charts/vsms/templates/common.yaml",
         "deploy/charts/vsms/values.yaml",
-        "deploy/.env.example"
+        "deploy/.env.example",
+        "backends/crates/sms-config/src/lib.md",
+        "backends/crates/sms-config/src/cli.md",
+        "backends/crates/sms-config/src/config.md",
+        "backends/crates/sms-config/src/model.md",
+        "backends/crates/sms-config/src/provider.md",
+        "backends/crates/sms-config/src/retired.md"
       ]
     },
     "vsms-testing": {
@@ -277,7 +308,8 @@
         "backends/crates/sms-auth/tests/sso_provider.rs",
         "backends/crates/sms-auth/tests/sso_live_postgres.rs",
         "backends/apps/sms-gateway/tests/sso_flow_live_postgres.rs",
-        "backends/apps/sms-gateway/tests/help_never_prints_secret_env_values.rs"
+        "backends/apps/sms-gateway/tests/help_never_prints_secret_env_values.rs",
+        "backends/crates/sms-test-support/src/lib_database.md"
       ]
     },
     "vsms-sdks": {

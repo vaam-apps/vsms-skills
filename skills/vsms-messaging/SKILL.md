@@ -134,3 +134,16 @@ no bearer token. Match on `providerMessageRef`, falling back to
   neither reference is set, so it is silently dropped and the message reaches a
   terminal state via `expire_stale`. Not stuck, not wrongly `delivered`. The
   chaos suite schedules that race on purpose.
+
+## Delivery lookup without the body (checked against vsms `aecdc9f`, 2026-12-03)
+
+`lookupDeliveryStatus` (`sms-api` `delivery_status.md`), gated on `delivery:read`,
+answers "did this message arrive?" for someone who may not read the message. Its
+answer, `DeliveryStatus`, is a type of its own: masked recipient, lifecycle
+timestamps, state and newest receipt, and **no body, `bodyHash`, `msisdnHash`,
+cost, `stateReason`, `clientRef`, provider refs or raw receipt**; a test reads
+`schemas/vsms.cstack` for each of those names. Exactly one key per call:
+`messageId`, `clientRef` or `msisdn`. A number is looked up by equality on
+`msisdnHash` only, so the procedure cannot list numbers, and **only unpurged rows
+inside the last 90 days** match a number, so a lookup cannot link a plain
+number to purged history.

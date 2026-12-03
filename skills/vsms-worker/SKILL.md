@@ -122,3 +122,18 @@ correct, not a crash.
 `purge_retention`, `anchor_audit`, `grey_route_watch`. Five more are named in the
 design doc and **not built**; `cleanup_secrets` is the one with a user-visible
 consequence — a webhook secret's rotation overlap window never ends on its own.
+
+**A sixth kind since VS-3, `sweep_envelope_nonces`** (checked against vsms
+`aecdc9f`, 2026-12-03; `jobs/sweep_envelope_nonces.md`): it deletes the
+`EnvelopeNonce` rows whose `expiresAt` has passed. The envelope layer records each
+accepted request's `(kid, cti)` until `iat + 2 * skew + 1` (601 s at the 300 s
+default skew); after that the request is refused on freshness anyway. **This
+job is the whole retention mechanism** — cratestack has no Postgres nonce store and
+nothing upstream sweeps — so without it the table grows by one row per request,
+forever.
+
+**What a backlog count costs** is its own page since 2026-12-03
+(`claim_backlog.md`, split word for word from `claim.md`):
+`count_attempts_waiting` asks one `LIMIT`ed question per endpoint and reads the one
+indexed column, `next_attempt_at`, because the column read decides the plan;
+reading `id` gave a sequential scan. `vsms-webhooks` has what the count reports.

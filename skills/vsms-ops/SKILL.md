@@ -100,6 +100,42 @@ repo dependency (no OCI reference for that library chart exists — verified
 against the registry API, not assumed). Not a chart per service: everything
 shares a database, a migration ordering and a secret set.
 
+## Configuration is YAML (VSC-1), checked against vsms `aecdc9f` (2026-12-03)
+
+`sms-config` (`backends/crates/sms-config`, its `lib.md`) loads
+`config/application.yml` plus a profile overlay `config/application-<profile>.yml`
+for `sms-gateway` and `sms-worker`. Process plumbing stays on the command line and
+in the environment (`DATABASE_URL`, `--listen`, the envelope key file paths,
+`SMS_WORKER_ROLES`, `RUST_LOG`, `SMS_CONFIG`, `SMS_PROFILE`); deployment behaviour
+moves to the YAML (pool sizes, the hash pepper, rate limits, every provider,
+`deployment.*`, `auth.methods`, `op.*`, `human_login.*`).
+
+- **`--profile` selects a file, never a code path** (`cli.md`). The default `dev`
+  points at the local fakes and is never livemode; any other profile without its
+  file is refused, naming it. A release image run without `SMS_PROFILE` loads the
+  dev overlay.
+- **The loader's order is the point** (`config.md`): the base file must exist;
+  overlays merge (a list replaces, maps merge); retired variables and literal
+  secrets are checked on the text as written; only the gateway keeps `security`,
+  so only it needs `SMS_HASH_PEPPER`; then `${VAR}` placeholders resolve, and an
+  unset one is fatal, never an empty string.
+- **No field has a Rust-side default** (`model.md`): `config/application.yml`
+  states every value, and every struct refuses unknown keys.
+- **A `providers` entry's presence configures the provider** (`provider.md`); an
+  incomplete one is an error naming the missing key, and a deployment with none
+  cannot serve or dispatch.
+- **The old flags and variables are refused, not ignored** (`retired.md`): one
+  `RETIRED` list, checked before clap parses and by the loader, naming the YAML
+  key that replaced each. A variable set to the empty string counts as set. A
+  retired variable the YAML reads as `${NAME}` is a secret's source and is fine
+  (`SMS_SSO_CLIENT_SECRET`, the pepper).
+
+> **Corrected 2026-12-03:** the next two sections describe the environment
+> variables as of 2026-10-19 and 2026-10-21. `RETIRED` in vsms `aecdc9f` lists
+> the `SMS_SSO_*` variables (VSA-4c: SSO is `human_login.sso` in the YAML now) and
+> the `AWS_SMS_*` variables (the `providers` list), so a deployment that still sets
+> one is refused. Read them for the Helm and Caddy facts, not the variable names.
+
 ## Single sign-on settings (optional, since 2026-10-19)
 
 Keycloak SSO for the console is **off unless `SMS_SSO_ISSUER` (compose) /
